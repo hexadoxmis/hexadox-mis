@@ -812,10 +812,10 @@ function renderProductTable() {
         <div class="table-container">
             <table>
                 <thead><tr>
-                    <th>#</th><th>Product</th><th>Primary PTS</th><th>Primary Qty</th><th>Primary Value</th><th>Free Units Reimbursement Units</th><th>Free Units Reimbursement Value</th><th>Secondary PTS</th><th>Secondary Qty</th><th>Secondary Value</th>
+                    <th>#</th><th>Product</th><th>Primary PTS</th><th>Primary Qty</th><th>Primary Value</th><th>Free Units Reimbursement Units</th><th>Free Units Reimbursement Value</th><th>Secondary PTS</th><th>Secondary Qty</th><th>Secondary Free Units</th><th>Secondary Free Value</th><th>Net Secondary Units</th><th>Net Secondary Value</th>
                 </tr></thead>
                 <tbody id="productRows"></tbody>
-                <tfoot><tr class="totals-row"><td colspan="3">TOTAL</td><td id="total-primary-units">0</td><td id="total-primary">0.00</td><td id="total-free-units">0</td><td id="total-free-value">0.00</td><td id="total-secondary-units">0</td><td id="total-secondary">0.00</td><td>-</td></tr></tfoot>
+                <tfoot><tr class="totals-row"><td colspan="3">TOTAL</td><td id="total-primary-units">0</td><td id="total-primary">0.00</td><td id="total-free-units">0</td><td id="total-free-value">0.00</td><td id="total-secondary-paid-units">0</td><td id="total-secondary-free-units">0</td><td id="total-secondary-free-value">0.00</td><td id="total-net-secondary-units">0</td><td id="total-net-secondary-value">0.00</td></tr></tfoot>
             </table>
         </div>
         <div class="submit-area" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
@@ -839,6 +839,9 @@ function renderProductTable() {
             <td class="value-cell free-value">0.00</td>
             <td><input type="number" class="secondary-pts" step="0.01" value="${pts}" oninput="calculateEntryRow(this.closest('tr'))"></td>
             <td><input type="number" class="secondary" step="1" value="0" oninput="calculateEntryRow(this.closest('tr'))"></td>
+            <td><input type="number" class="secondary-free-units" step="1" value="0" oninput="calculateEntryRow(this.closest('tr'))"></td>
+            <td class="value-cell secondary-free-value">0.00</td>
+            <td class="value-cell net-secondary-units">0</td>
             <td class="value-cell secondary-value">0.00</td>`;
         tbody.appendChild(row);
     });
@@ -852,33 +855,44 @@ function calculateEntryRow(row) {
     const primary = parseInt(row.querySelector(".primary").value) || 0;
     const freeUnits = parseInt(row.querySelector(".free-units").value) || 0;
     const secondary = parseInt(row.querySelector(".secondary").value) || 0;
+    const secondaryFreeUnits = parseInt(row.querySelector(".secondary-free-units").value) || 0;
+    const netSecondaryUnits = secondary + secondaryFreeUnits;
     row.querySelector(".primary-value").textContent = (primaryPts * primary).toFixed(2);
     row.querySelector(".free-value").textContent = (primaryPts * freeUnits).toFixed(2);
-    row.querySelector(".secondary-value").textContent = (secondaryPts * secondary).toFixed(2);
+    row.querySelector(".secondary-free-value").textContent = (secondaryPts * secondaryFreeUnits).toFixed(2);
+    row.querySelector(".net-secondary-units").textContent = netSecondaryUnits.toLocaleString("en-IN");
+    row.querySelector(".secondary-value").textContent = (secondaryPts * netSecondaryUnits).toFixed(2);
     calculateTotals();
 }
 
 function calculateTotals() {
-    let primaryTotal = 0, freeTotal = 0, secondaryTotal = 0, primaryUnitsTotal = 0, freeUnitsTotal = 0, secondaryUnitsTotal = 0;
+    let primaryTotal = 0, freeTotal = 0, secondaryTotal = 0, secondaryFreeTotal = 0, primaryUnitsTotal = 0, freeUnitsTotal = 0, secondaryUnitsTotal = 0, secondaryFreeUnitsTotal = 0, netSecondaryUnitsTotal = 0;
     document.querySelectorAll("#productRows .product-entry-row").forEach(row => {
         const primaryPts = parseFloat(row.querySelector(".primary-pts").value) || 0;
         const secondaryPts = parseFloat(row.querySelector(".secondary-pts").value) || 0;
         const primary = parseInt(row.querySelector(".primary").value) || 0;
         const freeUnits = parseInt(row.querySelector(".free-units").value) || 0;
         const secondary = parseInt(row.querySelector(".secondary").value) || 0;
+        const secondaryFreeUnits = parseInt(row.querySelector(".secondary-free-units").value) || 0;
         primaryUnitsTotal += primary;
         freeUnitsTotal += freeUnits;
         freeTotal += primaryPts * freeUnits;
         primaryTotal += primaryPts * primary;
         secondaryUnitsTotal += secondary;
-        secondaryTotal += secondaryPts * secondary;
+        secondaryFreeUnitsTotal += secondaryFreeUnits;
+        secondaryFreeTotal += secondaryPts * secondaryFreeUnits;
+        netSecondaryUnitsTotal += secondary + secondaryFreeUnits;
+        secondaryTotal += secondaryPts * (secondary + secondaryFreeUnits);
     });
     if (document.getElementById("total-primary-units")) document.getElementById("total-primary-units").textContent = primaryUnitsTotal.toLocaleString("en-IN");
     if (document.getElementById("total-primary")) document.getElementById("total-primary").textContent = primaryTotal.toFixed(2);
     if (document.getElementById("total-free-units")) document.getElementById("total-free-units").textContent = freeUnitsTotal.toLocaleString("en-IN");
     if (document.getElementById("total-free-value")) document.getElementById("total-free-value").textContent = freeTotal.toFixed(2);
-    if (document.getElementById("total-secondary-units")) document.getElementById("total-secondary-units").textContent = secondaryUnitsTotal.toLocaleString("en-IN");
-    if (document.getElementById("total-secondary")) document.getElementById("total-secondary").textContent = secondaryTotal.toFixed(2);
+    if (document.getElementById("total-secondary-paid-units")) document.getElementById("total-secondary-paid-units").textContent = secondaryUnitsTotal.toLocaleString("en-IN");
+    if (document.getElementById("total-secondary-free-units")) document.getElementById("total-secondary-free-units").textContent = secondaryFreeUnitsTotal.toLocaleString("en-IN");
+    if (document.getElementById("total-secondary-free-value")) document.getElementById("total-secondary-free-value").textContent = secondaryFreeTotal.toFixed(2);
+    if (document.getElementById("total-net-secondary-units")) document.getElementById("total-net-secondary-units").textContent = netSecondaryUnitsTotal.toLocaleString("en-IN");
+    if (document.getElementById("total-net-secondary-value")) document.getElementById("total-net-secondary-value").textContent = secondaryTotal.toFixed(2);
 }
 
 function updateRowNumbers() {
@@ -904,6 +918,7 @@ async function submitData() {
         const primaryValue = row.querySelector(".primary").value.trim();
         const freeUnitsValue = row.querySelector(".free-units").value.trim();
         const secondaryValue = row.querySelector(".secondary").value.trim();
+        const secondaryFreeUnitsValue = row.querySelector(".secondary-free-units").value.trim();
 
 
         const primaryPts = primaryPtsValue === "" ? 0 : parseFloat(primaryPtsValue);
@@ -911,12 +926,14 @@ async function submitData() {
         const primaryUnits = primaryValue === "" ? 0 : Number(primaryValue);
         const freeUnits = freeUnitsValue === "" ? 0 : Number(freeUnitsValue);
         const secondaryUnits = secondaryValue === "" ? 0 : Number(secondaryValue);
+        const secondaryFreeUnits = secondaryFreeUnitsValue === "" ? 0 : Number(secondaryFreeUnitsValue);
         if (!Number.isFinite(primaryPts)) { showMessage("Primary PTS must be a valid number.", "error"); row.querySelector(".primary-pts").focus(); return; }
         if (!Number.isFinite(secondaryPts)) { showMessage("Secondary PTS must be a valid number.", "error"); row.querySelector(".secondary-pts").focus(); return; }
         if (!Number.isInteger(primaryUnits)) { showMessage("Primary Quantity must be a whole number.", "error"); row.querySelector(".primary").focus(); return; }
         if (!Number.isInteger(freeUnits)) { showMessage("Free Units Reimbursement Units must be a whole number.", "error"); row.querySelector(".free-units").focus(); return; }
         if (!Number.isInteger(secondaryUnits)) { showMessage("Secondary Quantity must be a whole number.", "error"); row.querySelector(".secondary").focus(); return; }
-        details.push({product_id: productId, pts: primaryPts, primary_pts: primaryPts, secondary_pts: secondaryPts, primary_units: primaryUnits, primary_free_units: freeUnits, secondary_units: secondaryUnits});
+        if (!Number.isInteger(secondaryFreeUnits) || secondaryFreeUnits < 0) { showMessage("Secondary Free Units must be a non-negative whole number.", "error"); row.querySelector(".secondary-free-units").focus(); return; }
+        details.push({product_id: productId, pts: primaryPts, primary_pts: primaryPts, secondary_pts: secondaryPts, primary_units: primaryUnits, primary_free_units: freeUnits, secondary_units: secondaryUnits, secondary_free_units: secondaryFreeUnits});
     }
     if (details.length === 0) { showMessage("No products are available to save.", "error"); return; }
     if (new Set(details.map(d => d.product_id)).size !== details.length) { showMessage("A product can be entered only once in this submission.", "error"); return; }
@@ -930,7 +947,7 @@ async function submitData() {
     const {data: header, error: headerError} = await client.from("sales_entry_header").insert({stockist_id:stockistId,hq_id:hqId,month,year,entered_by:currentUser.id}).select("id").single();
     if (headerError) { showMessage("Unable to save submission: " + headerError.message, "error"); submitButton.disabled=false; submitButton.textContent="SAVE DATA"; return; }
 
-    const detailRows = details.map(d => ({entry_id:header.id,product_id:d.product_id,pts:d.pts,primary_pts:d.primary_pts,secondary_pts:d.secondary_pts,primary_units:d.primary_units,primary_free_units:d.primary_free_units,secondary_units:d.secondary_units}));
+    const detailRows = details.map(d => ({entry_id:header.id,product_id:d.product_id,pts:d.pts,primary_pts:d.primary_pts,secondary_pts:d.secondary_pts,primary_units:d.primary_units,primary_free_units:d.primary_free_units,secondary_units:d.secondary_units,secondary_free_units:d.secondary_free_units}));
     const {error: detailError} = await client.from("sales_entry_details").insert(detailRows);
     if (detailError) {
         await client.from("sales_entry_header").delete().eq("id",header.id);
