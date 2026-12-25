@@ -68,14 +68,16 @@ function render(g){
  productsHtml+='<tr class="total"><td class="left">GRAND TOTAL</td><td class="num">'+qty(productTotals.pq)+'</td><td class="num">'+money(productTotals.pv)+'</td><td class="num">'+qty(productTotals.pfu)+'</td><td class="num">'+money(productTotals.pfv)+'</td><td class="num">'+qty(productTotals.sq)+'</td><td class="num">'+money(productTotals.psv)+'</td><td class="num">'+qty(productTotals.sfu)+'</td><td class="num">'+money(productTotals.sfv)+'</td><td class="num">'+qty(productTotals.nsu)+'</td><td class="num">'+money(productTotals.sv)+'</td></tr></tbody></table></div>';
  $('productTotals').innerHTML=productsHtml;
  const monthCount=Math.max(1,n($('em').value)-n($('sm').value)+1);
- const avgRows=productRows(g);
- let avgPrimaryTotal=0,avgSecondaryTotal=0;
- let avgHtml='<div class="info">Monthly averages are calculated over the full selected month range, including months with zero sales: total units ÷ '+monthCount+' month(s).</div><div class="table"><table><thead><tr><th>Product</th><th>Total Primary Units</th><th>Average Primary Units / Month</th><th>Total Secondary Units</th><th>Average Secondary Units / Month</th></tr></thead><tbody>';
+ const avgRows=productRows(g),targetByProduct=new Map();
+ g.forEach(r=>targetByProduct.set(r.p,(targetByProduct.get(r.p)||0)+n(r.tq)));
+ let avgTargetTotal=0,avgPrimaryTotal=0,avgSecondaryTotal=0;
+ let avgHtml='<div class="info">Monthly averages are calculated over the full selected month range, including months with zero sales. Average Target Units = total target units across the selected HQs and months ÷ selected months.</div><div class="table"><table><thead><tr><th>Product</th><th>Average Target Units / Month</th><th>Average Primary Units / Month</th><th>Average Secondary Units / Month</th></tr></thead><tbody>';
  avgRows.forEach(([id,x])=>{
-  avgPrimaryTotal+=n(x.pq);avgSecondaryTotal+=n(x.sq);
-  avgHtml+='<tr><td class="left">'+esc(pname(id))+'</td><td class="num">'+qty(x.pq)+'</td><td class="num">'+qty(x.pq/monthCount)+'</td><td class="num">'+qty(x.sq)+'</td><td class="num">'+qty(x.sq/monthCount)+'</td></tr>';
+  const targetTotal=targetByProduct.get(id)||0,targetAverage=targetTotal/monthCount,primaryAverage=n(x.pq)/monthCount,secondaryAverage=n(x.sq)/monthCount;
+  avgTargetTotal+=targetAverage;avgPrimaryTotal+=primaryAverage;avgSecondaryTotal+=secondaryAverage;
+  avgHtml+='<tr><td class="left">'+esc(pname(id))+'</td><td class="num">'+qty(targetAverage)+'</td><td class="num">'+qty(primaryAverage)+'</td><td class="num">'+qty(secondaryAverage)+'</td></tr>';
  });
- avgHtml+='<tr class="total"><td class="left">TOTAL</td><td class="num">'+qty(avgPrimaryTotal)+'</td><td class="num">'+qty(avgPrimaryTotal/monthCount)+'</td><td class="num">'+qty(avgSecondaryTotal)+'</td><td class="num">'+qty(avgSecondaryTotal/monthCount)+'</td></tr></tbody></table></div>';
+ avgHtml+='<tr class="total"><td class="left">TOTAL</td><td class="num">'+qty(avgTargetTotal)+'</td><td class="num">'+qty(avgPrimaryTotal)+'</td><td class="num">'+qty(avgSecondaryTotal)+'</td></tr></tbody></table></div>';
  $('monthlyAverage').innerHTML=avgHtml;
 
  let achievement='<div class="table"><table><thead><tr><th>HQ</th><th>Product</th><th>Target Units</th><th>Primary Units</th><th>Primary Achievement %</th><th>Primary Free Units</th><th>Primary Free Units Achievement %</th><th>Secondary Units</th><th>Secondary Achievement %</th><th>Secondary Free Units</th><th>Secondary Free Achievement %</th><th>Net Secondary Units</th><th>Net Secondary Achievement %</th></tr></thead><tbody>';
