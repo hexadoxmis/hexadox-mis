@@ -18,6 +18,17 @@
 <div class="card"><h3>3. HQ-wise Product-wise Achievement Report</h3><div id="ach"><div class="msg">Select filters and click GENERATE REPORT.</div></div></div>
 <div class="card"><h3>4. HQ Monthly Cumulative Value Achievement</h3><div id="cum"><div class="msg">Select filters and click GENERATE REPORT.</div></div></div>
 </div>
+<script>
+(function(){
+ function report(text){
+  var box=document.getElementById('msg');
+  if(box){box.innerHTML='<div class="msg error" style="white-space:pre-wrap;text-align:left">PAGE DIAGNOSTIC: '+String(text).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]})+'</div>'}
+ }
+ window.addEventListener('error',function(e){report((e.message||'Script error')+' | '+(e.filename||'')+':'+(e.lineno||'?')+':'+(e.colno||'?'))});
+ window.addEventListener('unhandledrejection',function(e){var r=e.reason;report('Unhandled promise rejection: '+(r&&r.message||r))});
+ document.addEventListener('DOMContentLoaded',function(){report('Diagnostic handler active. Waiting for report initialization…')});
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
