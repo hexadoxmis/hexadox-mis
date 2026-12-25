@@ -51,15 +51,11 @@ function render(g){
  if(!rs.length){$('sales').innerHTML=$('productTotals').innerHTML=$('ach').innerHTML='<div class="msg">No data found.</div>';return}
  const totals={pq:0,pv:0,pfu:0,pfv:0,sq:0,psv:0,sfu:0,sfv:0,nsu:0,sv:0};
  let sales='<div class="table"><table><thead><tr><th>Month</th><th>HQ</th><th>Product</th><th>Primary Units</th><th>Primary Value</th><th>Primary Free Units</th><th>Primary Free Value</th><th>Secondary Units</th><th>Secondary Value</th><th>Secondary Free Units</th><th>Secondary Free Value</th><th>Net Secondary Units</th><th>Net Secondary Value</th></tr></thead><tbody>';
- const monthTotals=new Map();
  rs.forEach(r=>{
-  const t=monthTotals.get(r.mo)||{pq:0,pv:0,pfu:0,pfv:0,sq:0,psv:0,sfu:0,sfv:0,nsu:0,sv:0};
-  for(const k of Object.keys(t)){t[k]+=n(r[k]);totals[k]+=n(r[k])}
-  monthTotals.set(r.mo,t);
+  for(const k of Object.keys(totals))totals[k]+=n(r[k]);
   sales+='<tr><td>'+M[r.mo]+'</td><td class="left">'+esc(hname(r.hq))+'</td><td class="left">'+esc(pname(r.p))+'</td><td class="num">'+qty(r.pq)+'</td><td class="num">'+money(r.pv)+'</td><td class="num">'+qty(r.pfu)+'</td><td class="num">'+money(r.pfv)+'</td><td class="num">'+qty(r.sq)+'</td><td class="num">'+money(r.psv)+'</td><td class="num">'+qty(r.sfu)+'</td><td class="num">'+money(r.sfv)+'</td><td class="num">'+qty(r.nsu)+'</td><td class="num">'+money(r.sv)+'</td></tr>';
  });
  const sumRow=(label,t,first)=>'<tr class="month-total"><td colspan="'+(first?3:3)+'" class="left">'+label+'</td><td class="num">'+qty(t.pq)+'</td><td class="num">'+money(t.pv)+'</td><td class="num">'+qty(t.pfu)+'</td><td class="num">'+money(t.pfv)+'</td><td class="num">'+qty(t.sq)+'</td><td class="num">'+money(t.psv)+'</td><td class="num">'+qty(t.sfu)+'</td><td class="num">'+money(t.sfv)+'</td><td class="num">'+qty(t.nsu)+'</td><td class="num">'+money(t.sv)+'</td></tr>';
- [...monthTotals.keys()].sort((x,y)=>x-y).forEach(mo=>{sales+=sumRow(M[mo]+' TOTAL',monthTotals.get(mo),true)});
  sales+=sumRow('GRAND TOTAL',totals,true)+'</tbody></table></div>';
  $('sales').innerHTML=sales;
  const productTotals={pq:0,pv:0,pfu:0,pfv:0,sq:0,psv:0,sfu:0,sfv:0,nsu:0,sv:0};
