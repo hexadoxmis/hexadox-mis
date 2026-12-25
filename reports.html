@@ -12,7 +12,8 @@
 <body>
 <div class="header"><h2>HEXADOX MIS — SALES REPORTS</h2><button class="back" onclick="location.href='home.html'">HOME</button></div>
 <div class="container">
-<div class="card"><h3>Report Filters</h3><div class="info">Reports use the <b>saved submitted Primary Value</b>, <b>Free Units Reimbursement Units</b>, <b>Free Units Reimbursement Value</b>, and <b>saved submitted Secondary Free Units, Secondary Free Value, Net Secondary Units and Net Secondary Value</b> from each transaction. No report value is recalculated from PTS. Primary and Secondary PTS remain independent at entry level.</div><div class="grid"><div><label>Year</label><select id="year"></select></div><div><label>Start Month</label><select id="sm"></select></div><div><label>End Month</label><select id="em"></select></div><div><label>HQ</label><select id="hq"></select></div><div><label>Product</label><select id="product"><option value="">All Products</option></select></div></div><div class="actions"><button class="btn" id="gen" onclick="generate()">GENERATE REPORT</button><button class="btn" onclick="pdf()">DOWNLOAD PDF</button></div><div id="msg"></div></div>
+<div class="card"><h3>Report Filters</h3><div class="info">Reports use the <b>saved submitted Primary Value</b>, <b>Free Units Reimbursement Units</b>, <b>Free Units Reimbursement Value</b>, and <b>saved submitted Secondary Free Units, Secondary Free Value, Net Secondary Units and Net Secondary Value</b> from each transaction. No report value is recalculated from PTS. Primary and Secondary PTS remain independent at entry level.</div><div class="grid"><div><label>Year</label><select id="year"></select></div><div><label>Start Month</label><select id="sm"></select></div><div><label>End Month</label><select id="em"></select></div><div><label>HQ</label><select id="hq"></select></div><div><label>Product</label><select id="product"><option value="">All Products</option></select></div></div><div class="actions"><button class="btn" id="gen" onclick="generate()">GENERATE REPORT</button><button class="btn" onclick="pdf()">DOWNLOAD PDF</button>
+<button class="btn" onclick="excel()">DOWNLOAD EXCEL</button></div><div id="msg"></div></div>
 <div class="card"><h3>1. Month-wise → HQ-wise → Product-wise Primary and Secondary Sales</h3><div id="sales"><div class="msg">Select filters and click GENERATE REPORT.</div></div></div>
 <div class="card"><h3>2. Product-wise Total Units and Values</h3><div id="productTotals"><div class="msg">Select filters and click GENERATE REPORT.</div></div></div>
 <div class="card"><h3>3. HQ-wise Product-wise Achievement Report</h3><div id="ach"><div class="msg">Select filters and click GENERATE REPORT.</div></div></div>
@@ -32,6 +33,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 let client=null;const SUPABASE_URL="https://euyqvisqgxuwzcswwiqf.supabase.co",SUPABASE_KEY="sb_publishable_4YiBchy04wWSH4K74uXNiw_F0TUILqF",M=["","January","February","March","April","May","June","July","August","September","October","November","December"];
 let profile,hqs=[],products=[],allowed=[];
@@ -103,6 +105,34 @@ function renderCum(h,d,t){
 }
 async function generate(){const f={year:n($('year').value),sm:n($('sm').value),em:n($('em').value),hq:$('hq').value,product:$('product').value};if(f.sm>f.em){showError('Start Month cannot be after End Month.');return}const b=$('gen');b.disabled=true;b.textContent='LOADING...';$('msg').innerHTML='';try{const h=await headers(f),d=await details(h.map(x=>x.id)),t=await targets(f),ct=await cumulativeTargets(f),g=make(h,d,t);render(g);renderCum(h,d,ct);$('msg').innerHTML=`<div class="msg">${h.length} submission header(s) and ${d.length} submitted product row(s) included. Values are summed from saved submitted values.</div>`}catch(e){showError(e.message)}finally{b.disabled=false;b.textContent='GENERATE REPORT'}}
 function showError(e){$('msg').innerHTML=`<div class="msg error">Error: ${esc(e)}</div>`}
+async function excel(){
+ if(!$('sales').querySelector('table')){showError('Please generate the report before downloading the Excel file.');return}
+ if(!window.XLSX){showError('Excel export library did not load. Check your internet connection and reload the page.');return}
+ try{
+  const wb=XLSX.utils.book_new();
+  const sections=[
+   ['1_Month_HQ_Product','sales'],
+   ['2_Product_Totals','productTotals'],
+   ['3_HQ_Product_Achievement','ach'],
+   ['4_HQ_Monthly_Value','cum'],
+   ['5_Product_Monthly_Avg','monthlyAverage']
+  ];
+  let added=0;
+  sections.forEach(([name,id])=>{
+   const table=$(id)?.querySelector('table');
+   if(!table)return;
+   const ws=XLSX.utils.table_to_sheet(table,{raw:true});
+   ws['!cols']=Array.from({length:(table.rows[0]?.cells.length||1)},(_,i)=>({wch:Math.min(28,Math.max(12,...Array.from(table.rows).map(r=>(r.cells[i]?.innerText||'').length+2)))}));
+   XLSX.utils.book_append_sheet(wb,ws,name);
+   added++;
+  });
+  if(!added){showError('No report tables are available. Generate the report first.');return}
+  const y=$('year').value||'Report',sm=$('sm').value||'',em=$('em').value||'';
+  const hq=$('hq').selectedOptions[0]?.textContent||'All_HQs';
+  const safe=s=>String(s).replace(/[^a-z0-9_-]+/gi,'_');
+  XLSX.writeFile(wb,'Hexadox_Sales_Report_'+safe(hq)+'_'+safe(y)+'_'+sm+'-'+em+'.xlsx');
+ }catch(e){showError('Excel export failed: '+(e?.message||e))}
+}
 async function pdf(){
  const source=document.querySelector('.container');
  if(!source)return;
