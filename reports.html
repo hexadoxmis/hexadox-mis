@@ -121,7 +121,15 @@ async function excel(){
   sections.forEach(([name,id])=>{
    const table=$(id)?.querySelector('table');
    if(!table)return;
-   const ws=XLSX.utils.table_to_sheet(table,{raw:true});
+   const aoa=Array.from(table.rows).map(row=>Array.from(row.cells).map(cell=>{
+    const text=String(cell.innerText||'').trim().replace(/\u00a0/g,' ');
+    if(!text)return '';
+    const compact=text.replace(/,/g,'').replace(/₹|Rs\.?/gi,'').trim();
+    if(/^-?\d+(?:\.\d+)?%$/.test(compact))return {v:Number(compact.slice(0,-1))/100,t:'n',z:'0.0%'};
+    if(/^-?\d+(?:\.\d+)?$/.test(compact))return {v:Number(compact),t:'n',z:'#,##,##0.00;[Red]-#,##,##0.00'};
+    return text;
+   }));
+   const ws=XLSX.utils.aoa_to_sheet(aoa);
    ws['!cols']=Array.from({length:(table.rows[0]?.cells.length||1)},(_,i)=>({wch:Math.min(28,Math.max(12,...Array.from(table.rows).map(r=>(r.cells[i]?.innerText||'').length+2)))}));
    XLSX.utils.book_append_sheet(wb,ws,name);
    added++;
