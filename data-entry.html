@@ -936,7 +936,7 @@ async function submitData() {
         if (!Number.isInteger(primaryUnits)) { showMessage("Primary Quantity must be a whole number.", "error"); row.querySelector(".primary").focus(); return; }
         if (!Number.isInteger(freeUnits)) { showMessage("Free Units Reimbursement Units must be a whole number.", "error"); row.querySelector(".free-units").focus(); return; }
         if (!Number.isInteger(secondaryUnits)) { showMessage("Secondary Quantity must be a whole number.", "error"); row.querySelector(".secondary").focus(); return; }
-        if (!Number.isInteger(secondaryFreeUnits) || secondaryFreeUnits < 0) { showMessage("Secondary Free Units must be a non-negative whole number.", "error"); row.querySelector(".secondary-free-units").focus(); return; }
+        if (!Number.isInteger(secondaryFreeUnits)) { showMessage("Secondary Free Units must be a whole number.", "error"); row.querySelector(".secondary-free-units").focus(); return; }
         details.push({product_id: productId, pts: primaryPts, primary_pts: primaryPts, secondary_pts: secondaryPts, primary_units: primaryUnits, primary_free_units: freeUnits, secondary_units: secondaryUnits, secondary_free_units: secondaryFreeUnits});
     }
     if (details.length === 0) { showMessage("No products are available to save.", "error"); return; }
